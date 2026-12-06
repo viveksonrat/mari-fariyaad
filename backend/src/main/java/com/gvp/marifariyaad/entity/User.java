@@ -57,6 +57,12 @@ public class User {
     @Builder.Default
     private boolean enabled = true;
 
+    // Legacy column: existing databases created from an older schema have
+    // `email_verified NOT NULL` with no default, so inserts must supply it.
+    @Column(name = "email_verified", nullable = false)
+    @Builder.Default
+    private boolean emailVerified = true;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
