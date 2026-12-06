@@ -1634,8 +1634,8 @@ def verify_and_write():
         print("WARNING: HI keys difference:", diff_hi)
 
     base_dir = r"c:\UserData\Desktop\CF1\Mari-Fariyaad"
-    frontend_lang = os.path.join(base_dir, "frontend", "static", "lang")
-    frontend_js = os.path.join(base_dir, "frontend", "static", "js")
+    frontend_lang = os.path.join(base_dir, "backend/frontend", "static", "lang")
+    frontend_js = os.path.join(base_dir, "backend/frontend", "static", "js")
     target_lang = os.path.join(base_dir, "backend", "target", "classes", "static", "lang")
     target_js = os.path.join(base_dir, "backend", "target", "classes", "static", "js")
 
