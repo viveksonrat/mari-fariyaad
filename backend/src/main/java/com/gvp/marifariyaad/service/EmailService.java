@@ -59,7 +59,45 @@ public class EmailService {
         return sent;
     }
 
+    @Value("${BREVO_API_KEY:}")
+    private String brevoApiKey;
+
+    @Value("${MAIL_FROM:}")
+    private String mailFrom;
+
+    private static final java.net.http.HttpClient HTTP = java.net.http.HttpClient.newBuilder()
+            .connectTimeout(java.time.Duration.ofSeconds(10)).build();
+
+    /** Sends through Brevo's HTTPS API (Railway blocks outbound SMTP). */
+    private boolean sendViaBrevo(String toEmail, String subject, String body) {
+        try {
+            String sender = (mailFrom != null && !mailFrom.isBlank()) ? mailFrom.trim() : fromEmail;
+            var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            var payload = mapper.createObjectNode();
+            payload.putObject("sender").put("name", "Mari-Fariyaad").put("email", sender);
+            payload.putArray("to").addObject().put("email", toEmail);
+            payload.put("subject", subject);
+            payload.put("textContent", body);
+            var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create("https://api.brevo.com/v3/smtp/email"))
+                    .timeout(java.time.Duration.ofSeconds(15))
+                    .header("api-key", brevoApiKey.trim())
+                    .header("content-type", "application/json")
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(payload)))
+                    .build();
+            var res = HTTP.send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() / 100 == 2) return true;
+            log.error("Brevo rejected email to {}: HTTP {} {}", toEmail, res.statusCode(), res.body());
+            return false;
+        } catch (Exception e) {
+            log.error("Failed to send email via Brevo to {}: {}", toEmail, e.getMessage());
+            return false;
+        }
+    }
+
     public boolean sendPlainTextEmail(String toEmail, String subject, String body) {
+        if (brevoApiKey != null && !brevoApiKey.isBlank()) {
+            return sendViaBrevo(toEmail, subject, body);
+        }
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             if (fromEmail != null && !fromEmail.isBlank()) {
